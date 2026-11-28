@@ -1,8 +1,8 @@
 use eframe::egui;
 use winit::platform::android::activity::AndroidApp;
 
-#[no_mangle]
-pub fn android_main(app: AndroidApp) {
+#[unsafe(no_mangle)]
+pub extern "C" fn android_main(app: AndroidApp) {
     let options = eframe::NativeOptions {
         android_app: Some(app),
         ..Default::default()
@@ -14,10 +14,10 @@ pub fn android_main(app: AndroidApp) {
     );
 }
 
+struct SolidCraftAndroidApp;
+
 impl eframe::App for SolidCraftAndroidApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.label("SolidCraft on Android");
-        });
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        ui.label("SolidCraft on Android");
     }
 }

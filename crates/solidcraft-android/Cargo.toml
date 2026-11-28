@@ -16,4 +16,4 @@ workspace = true
 eframe = { workspace = true, features = ["android-game-activity", "wgpu", "default_fonts"] }
 egui = { workspace = true }
 wgpu = { workspace = true, features = ["vulkan", "gles"] }
-log = { workspace = true }
+winit = { workspace = true }
