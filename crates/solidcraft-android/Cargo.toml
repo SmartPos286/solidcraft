@@ -1,0 +1,20 @@
+[package]
+name = "solidcraft-android"
+description = "SolidCraft on Android (aarch64-linux-android), wgpu backend"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+android-activity = { version = "0.6", features = ["game-activity"] }
+eframe = { workspace = true, features = ["android-game-activity", "wgpu", "default_fonts"] }
+egui = { workspace = true }
+wgpu = { workspace = true, features = ["vulkan", "gles"] }
+log = { workspace = true }

@@ -149,7 +149,13 @@ mod tests {
             for vision in ColorVision::ALL {
                 solidcraft_theme::set_vision(vision);
                 let ctx = crate::fonts::test_context();
-                ctx.set_visuals(if dark { egui::Visuals::dark() } else { egui::Visuals::light() });
+        ctx.set_visuals(if dark { egui::Visuals::dark() } else { egui::Visuals::light() });
+        #[cfg(target_os = "android")]
+        {
+            let mut style = (*ctx.style()).clone();
+            style.spacing.interact_size = egui::vec2(44.0, 44.0);
+            ctx.set_style(style);
+        }
                 let mut textures = HashMap::new();
                 let mut ids = HashMap::new();
                 let mut silhouette = None;
