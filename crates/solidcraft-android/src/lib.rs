@@ -1,5 +1,5 @@
-use android_activity::AndroidApp;
 use eframe::egui;
+use winit::platform::android::activity::AndroidApp;
 
 #[no_mangle]
 pub fn android_main(app: AndroidApp) {
