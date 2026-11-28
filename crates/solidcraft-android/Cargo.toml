@@ -16,4 +16,4 @@ workspace = true
 eframe = { workspace = true, features = ["android-game-activity", "wgpu", "default_fonts"] }
 egui = { workspace = true }
 wgpu = { workspace = true, features = ["vulkan", "gles"] }
-winit = { workspace = true }
+winit = { path = "../../vendor/winit" }
