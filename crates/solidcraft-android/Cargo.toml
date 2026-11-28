@@ -9,11 +9,30 @@ publish = false
 [lib]
 crate-type = ["cdylib"]
 
-[lints]
-workspace = true
+# The workspace lints, except unsafe_code: denied, not forbidden, so that `android_main`
+# (the entry point NativeActivity calls) can use `#[unsafe(no_mangle)]`: the symbol has no safe
+# API. Keep the rest in sync with [workspace.lints].
+[lints.rust]
+unsafe_code = "deny"
 
-[dependencies]
-eframe = { workspace = true, features = ["android-game-activity", "wgpu", "default_fonts"] }
-egui = { workspace = true }
-wgpu = { workspace = true, features = ["vulkan", "gles"] }
+[lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+too_many_arguments = "allow"
+type_complexity = "allow"
+neg_cmp_op_on_partial_ord = "allow"
+# `eprintln!` and `eprint!` panic when stderr is a pipe whose reader has closed, which an agent
+# running `solidcraft mcp` (and the app that one starts) can leave behind (#10111). Write through
+# `solidcraft_geom::note!` (`solidcraft_engine::note!`), which ignores a failed write. Tests are
+# exempt (clippy.toml `allow-print-in-tests`); examples and build scripts allow it at the top.
+print_stderr = "deny"
+
+# Everything is Android-only: `winit::platform::android` and eframe's `NativeOptions.android_app`
+# exist only for `target_os = "android"`. Gating the dependencies (and the crate, in src/lib.rs)
+# keeps `cargo xtask ci` on the host from trying to build an Android-only cdylib.
+[target.'cfg(target_os = "android")'.dependencies]
+eframe = { workspace = true, features = ["android-native-activity", "wgpu", "default_fonts"] }
+# `winit` is not a workspace dependency; the workspace only patches crates.io's winit to vendor/winit.
 winit = { path = "../../vendor/winit" }
+# Turn on the wgpu backends Android needs; the workspace leaves them off.
+wgpu = { workspace = true, features = ["vulkan", "gles"] }
