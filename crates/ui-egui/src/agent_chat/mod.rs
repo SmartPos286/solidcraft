@@ -34,7 +34,7 @@ pub mod gate;
 mod markdown;
 mod markdown_view;
 mod panel;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 pub mod paste;
 mod pills;
 #[cfg(not(target_arch = "wasm32"))]
@@ -2493,7 +2493,7 @@ pub fn attach_rgba(app: &mut SolveApp, width: usize, height: usize, rgba: &[u8])
 }
 
 /// Attach the picture on the clipboard, if it holds one.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
 pub fn paste_picture(app: &mut SolveApp) -> std::result::Result<String, String> {
     let image = arboard::Clipboard::new().and_then(|mut c| c.get_image()).map_err(|_| tr("ui.agent_chat_no_picture").to_string())?;
     attach_rgba(app, image.width, image.height, &image.bytes)

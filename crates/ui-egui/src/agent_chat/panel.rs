@@ -91,7 +91,7 @@ pub enum PanelAction {
     /// (macOS).
     ChooseAny,
     /// Attach the clipboard's picture (desktop only, as the clipboard reader is).
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     PastePicture,
     /// Answer the permission request at this index with an option (none: cancel).
     AnswerPermission(usize, Option<String>),
@@ -164,7 +164,7 @@ pub fn run(app: &mut SolveApp, ctx: &egui::Context, action: PanelAction) {
         }
         PanelAction::ChooseFolder => app.pick_folders(|app, paths| attach_dropped(app, paths.into_iter().map(std::path::PathBuf::from))),
         PanelAction::ChooseAny => app.pick_files_or_folders(|app, paths| attach_dropped(app, paths.into_iter().map(std::path::PathBuf::from))),
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         PanelAction::PastePicture => {
             if let Err(e) = paste_picture(app) {
                 app.agent_chat.notice(e, true);
@@ -1310,7 +1310,7 @@ fn composer(chat: &mut AgentChat, view: &PanelView, ui: &mut egui::Ui, state: St
                 // The files for the next message (#1744), as chips of their own.
                 attachment_chips(chat, ui);
                 // Ctrl/Cmd+V: files and pictures on the clipboard attach; text goes to the box below.
-                #[cfg(not(target_arch = "wasm32"))]
+                #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
                 if focused && let Some(action) = super::paste::handle(chat, ui) {
                     chat.actions.push(action);
                 }
@@ -3181,6 +3181,7 @@ fn add_menu(chat: &mut AgentChat, view: &PanelView, ui: &mut egui::Ui) {
                 ("ui.agent_chat_add_folder", "agent_chat:add_folder", Some("ui.agent_chat_add_folder_tip"), PanelAction::ChooseFolder),
             ]
         };
+        #[cfg(not(target_os = "android"))]
         items.push(("ui.agent_chat_paste_picture", "agent_chat:paste_picture", None, PanelAction::PastePicture));
         for (label, handle, tip, action) in items {
             let mut b = ui_kit::button(ui, tr(label), ui_kit::Button::Normal);

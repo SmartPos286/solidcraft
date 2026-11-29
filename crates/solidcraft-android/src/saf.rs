@@ -53,17 +53,17 @@ impl PickSlot {
     }
 
     fn set_result(&self, result: Option<String>) {
-        *self.result.lock().unwrap() = Some(result);
-        if let Some(waker) = self.waker.lock().unwrap().take() {
+        *self.result.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(result);
+        if let Some(waker) = self.waker.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).take() {
             waker.wake();
         }
     }
 
     fn poll(&self, cx: &mut Context<'_>) -> Poll<Option<String>> {
-        if let Some(result) = self.result.lock().unwrap().take() {
+        if let Some(result) = self.result.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).take() {
             return Poll::Ready(result);
         }
-        *self.waker.lock().unwrap() = Some(cx.waker().clone());
+        *self.waker.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(cx.waker().clone());
         Poll::Pending
     }
 }
@@ -87,13 +87,44 @@ fn init() {
     let _ = URI_MAP.set(Mutex::new(HashMap::new()));
 }
 
+fn insert_pending(request_code: u32, slot: Arc<PickSlot>) {
+    if let Some(pending) = PENDING.get() {
+        pending
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .insert(request_code, slot);
+    }
+}
+
+fn remove_pending(request_code: u32) -> Option<Arc<PickSlot>> {
+    PENDING.get().and_then(|pending| {
+        pending
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .remove(&request_code)
+    })
+}
+
 /// Allocate a unique request code.
 fn next_request_code() -> u32 {
     init();
-    let mut counter = NEXT_REQUEST_CODE.get().expect("pending map initialised").lock().unwrap();
-    let code = *counter;
-    *counter += 1;
-    code
+    if let Some(counter) = NEXT_REQUEST_CODE.get() {
+        match counter.lock() {
+            Ok(mut value) => {
+                let code = *value;
+                *value = value.wrapping_add(1);
+                code
+            }
+            Err(poisoned) => {
+                let mut value = poisoned.into_inner();
+                let code = *value;
+                *value = value.wrapping_add(1);
+                code
+            }
+        }
+    } else {
+        1000
+    }
 }
 
 /// The app's cache directory, as a `PathBuf`.
@@ -218,19 +249,28 @@ fn intent_data_uri(env: &mut JNIEnv, intent: JObject) -> Result<Option<String>, 
 /// Remember a URI for a staged path so `persist_design` can write back to it.
 fn remember_uri(path: &str, uri: &str) {
     if let Some(map) = URI_MAP.get() {
-        map.lock().unwrap().insert(path.to_string(), uri.to_string());
+        map.lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .insert(path.to_string(), uri.to_string());
     }
 }
 
 /// Look up a remembered URI for a path.
 fn lookup_uri(path: &str) -> Option<String> {
-    URI_MAP.get().ok().and_then(|map| map.lock().unwrap().get(path).cloned())
+    URI_MAP.get().and_then(|map| {
+        map.lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .get(path)
+            .cloned()
+    })
 }
 
 /// Remove a remembered URI after the write completes.
 fn forget_uri(path: &str) {
     if let Some(map) = URI_MAP.get() {
-        map.lock().unwrap().remove(path);
+        map.lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .remove(path);
     }
 }
 
@@ -250,19 +290,15 @@ pub fn register_activity_result_listener(app: &AndroidApp) {
             };
 
             if result_code != RESULT_OK {
-                if let Some(pending) = PENDING.get() {
-                    if let Some(slot) = pending.lock().unwrap().remove(&request_code) {
-                        resolve(slot, None);
-                    }
+                if let Some(slot) = remove_pending(request_code) {
+                    resolve(slot, None);
                 }
                 return;
             }
 
             let Some(data) = data else {
-                if let Some(pending) = PENDING.get() {
-                    if let Some(slot) = pending.lock().unwrap().remove(&request_code) {
-                        resolve(slot, None);
-                    }
+                if let Some(slot) = remove_pending(request_code) {
+                    resolve(slot, None);
                 }
                 return;
             };
@@ -270,19 +306,15 @@ pub fn register_activity_result_listener(app: &AndroidApp) {
             let uri_str = match intent_data_uri(&mut env, data) {
                 Ok(Some(u)) => u,
                 _ => {
-                    if let Some(pending) = PENDING.get() {
-                        if let Some(slot) = pending.lock().unwrap().remove(&request_code) {
-                            resolve(slot, None);
-                        }
+                    if let Some(slot) = remove_pending(request_code) {
+                        resolve(slot, None);
                     }
                     return;
                 }
             };
 
-            if let Some(pending) = PENDING.get() {
-                if let Some(slot) = pending.lock().unwrap().remove(&request_code) {
-                    resolve(slot, Some(uri_str.clone()));
-                }
+            if let Some(slot) = remove_pending(request_code) {
+                resolve(slot, Some(uri_str.clone()));
             }
         }));
     }));
@@ -297,11 +329,7 @@ pub fn services(app: &AndroidApp) -> solidcraft_ui_egui::Services {
         Box::pin(async move {
             let request_code = next_request_code();
             let slot = PickSlot::new();
-            {
-                if let Some(pending) = PENDING.get() {
-                    pending.lock().unwrap().insert(request_code, slot.clone());
-                }
-            }
+            insert_pending(request_code, slot.clone());
             app.run_on_ui_thread(Box::new(move || {
                 let activity = app.activity();
                 let mut env = activity.env();
@@ -320,11 +348,7 @@ pub fn services(app: &AndroidApp) -> solidcraft_ui_egui::Services {
         Box::pin(async move {
             let request_code = next_request_code();
             let slot = PickSlot::new();
-            {
-                if let Some(pending) = PENDING.get() {
-                    pending.lock().unwrap().insert(request_code, slot.clone());
-                }
-            }
+            insert_pending(request_code, slot.clone());
             let staged_clone = staged.clone();
             app.run_on_ui_thread(Box::new(move || {
                 let activity = app.activity();
@@ -367,11 +391,7 @@ pub fn services(app: &AndroidApp) -> solidcraft_ui_egui::Services {
         Box::pin(async move {
             let request_code = next_request_code();
             let slot = PickSlot::new();
-            {
-                if let Some(pending) = PENDING.get() {
-                    pending.lock().unwrap().insert(request_code, slot.clone());
-                }
-            }
+            insert_pending(request_code, slot.clone());
             app.run_on_ui_thread(Box::new(move || {
                 let activity = app.activity();
                 let mut env = activity.env();

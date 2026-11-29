@@ -186,7 +186,7 @@ fn row_contents(app: &mut SolveApp, ui: &mut egui::Ui) {
             if button.clicked() {
                 action = Some("import");
             }
-            #[cfg(not(target_arch = "wasm32"))]
+            #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
             ui_kit::Menu::context(&button, |ui| {
                 ui_kit::Menu::show(ui, t.form_card_width, |ui| {
                     if ui_kit::MenuItem::new("theme_paste", app.tr("prefs.theme_paste"), "paste").show(ui).clicked() {
