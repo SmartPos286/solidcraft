@@ -93,8 +93,9 @@ proc-macro2 = { workspace = true }
 quote = { workspace = true }
 
 # Pictures pasted into the agent chat; already in the tree, with the same features, through
-# egui-winit's clipboard.
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# egui-winit's clipboard. `arboard` is not gated for Android (it may not compile/link there), so
+# keep it off the Android target entirely; fontdb/pollster are fine on Android.
+[target.'cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))'.dependencies]
 arboard = { version = "3.6", default-features = false, features = ["image-data"] }
 fontdb = { workspace = true }
 # Waits for wgpu error scopes when a plugin background effect is built.

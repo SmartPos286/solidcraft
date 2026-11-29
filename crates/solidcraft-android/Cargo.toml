@@ -36,3 +36,11 @@ eframe = { workspace = true, features = ["android-native-activity", "wgpu", "def
 winit = { path = "../../vendor/winit" }
 # Turn on the wgpu backends Android needs; the workspace leaves them off.
 wgpu = { workspace = true, features = ["vulkan", "gles"] }
+# The real SolidCraft UI (default-features off so `usage-stats`/`getrandom` stay out on Android).
+solidcraft-ui-egui = { workspace = true, default-features = false }
+solidcraft-engine = { workspace = true }
+egui = { workspace = true }
+# JNI for the Storage Access Framework bridge.
+jni = "0.21"
+# Same `native-activity` backend as eframe, so only one backend is initialised.
+android-activity = { version = "0.6", default-features = false, features = ["native-activity"] }
