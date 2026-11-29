@@ -610,6 +610,7 @@ pub struct AgentChat {
     /// Pictures pasted so far, to name the next one.
     pasted: usize,
     /// When the last text paste arrived (input time), so the V key coming up after it isn't a second paste.
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     pub(crate) text_pasted_at: Option<f64>,
     /// The chips' thumbnails, by the picture they show.
     thumbs: std::collections::HashMap<u64, egui::TextureHandle>,

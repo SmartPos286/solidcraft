@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <application android:label="SolidCraft">
-    <activity android:name="android.app.NativeActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|screenLayout">
+    <activity android:name="com.solidcraft.app.SolidCraftActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|screenLayout">
       <meta-data android:name="android.app.lib_name" android:value="solidcraft_android" />
       <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
     </activity>

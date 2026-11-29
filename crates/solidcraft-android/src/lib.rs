@@ -1,10 +1,9 @@
 #![cfg(target_os = "android")]
-#![allow(unsafe_code)]
 
 use eframe::egui;
 use eframe::Frame;
 use solidcraft_engine::Session;
-use solidcraft_ui_egui::{gpu, view_windows, SolveApp, Services};
+use solidcraft_ui_egui::{gpu, view_windows, SolveApp};
 use winit::platform::android::activity::AndroidApp;
 
 mod saf;
@@ -12,12 +11,9 @@ mod saf;
 /// The entry point `android.app.NativeActivity` calls after loading `libsolidcraft_android.so`.
 /// Matches eframe's `hello_android` example: `android-activity`'s native-activity glue calls this
 /// with the Rust ABI, so no `extern "C"`.
+#[allow(unsafe_code)]
 #[unsafe(no_mangle)]
 pub fn android_main(app: AndroidApp) {
-    // Register the Storage Access Framework listener before the app starts so pick results can be
-    // resolved as soon as they arrive.
-    saf::register_activity_result_listener(&app);
-
     let session = Session::default();
     let services = saf::services(&app);
     let solve = SolveApp::new(session, services);

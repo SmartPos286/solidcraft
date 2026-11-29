@@ -41,6 +41,6 @@ solidcraft-ui-egui = { workspace = true, default-features = false }
 solidcraft-engine = { workspace = true }
 egui = { workspace = true }
 # JNI for the Storage Access Framework bridge.
-jni = "0.21"
+jni = "0.22"
 # Same `native-activity` backend as eframe, so only one backend is initialised.
 android-activity = { version = "0.6", default-features = false, features = ["native-activity"] }

@@ -366,12 +366,12 @@ fn try_read_font(path: &std::path::Path) -> Option<Vec<u8>> {
 }
 
 /// Recursively search for matching font files up to a bounded depth, testing names with `matches`.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 fn scan_dir_for_font(dir: &std::path::Path, depth_remaining: usize, matches: fn(&str) -> bool) -> Option<Vec<u8>> {
     scan_dir_for_font_where(dir, depth_remaining, matches, |_| true)
 }
 
-/// [`scan_dir_for_font`] that also skips a font whose bytes `accept` refuses.
+/// Search font directories while skipping any font whose bytes `accept` refuses.
 #[cfg(not(target_arch = "wasm32"))]
 fn scan_dir_for_font_where(dir: &std::path::Path, depth_remaining: usize, matches: fn(&str) -> bool, accept: fn(&[u8]) -> bool) -> Option<Vec<u8>> {
     if depth_remaining == 0 {
