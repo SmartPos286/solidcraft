@@ -105,7 +105,7 @@ pub enum PanelAction {
         mode: agents::Mode,
     },
     /// Attach a picture pasted into the text box (desktop only).
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
     AttachPicture(super::paste::Picture),
     /// Continue the task the agent could not finish (the provider's usage limit, or any other
     /// error): it goes again with a note that it was cut short (#16318).
@@ -177,7 +177,7 @@ pub fn run(app: &mut SolveApp, ctx: &egui::Context, action: PanelAction) {
             app.preferences.agent_permissions.insert(id, mode);
         }
         PanelAction::SetPermission { agent: None, mode } => app.preferences.ai_permissions = mode,
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(all(not(target_arch = "wasm32"), not(target_os = "android")))]
         PanelAction::AttachPicture(p) => {
             if let Err(e) = attach_rgba(app, p.width, p.height, &p.rgba) {
                 app.agent_chat.notice(e, true);
@@ -3171,7 +3171,7 @@ fn add_menu(chat: &mut AgentChat, view: &PanelView, ui: &mut egui::Ui) {
     let takes_paths = view.current.as_ref().is_some_and(|e| !e.kind.is_api());
     let mut picked = None;
     let r = ui_kit::action_menu(ui, "+", |ui| {
-        let mut items = if !takes_paths {
+        let items = if !takes_paths {
             vec![("ui.agent_chat_add_file", "agent_chat:add_file", None, PanelAction::ChooseAttachment)]
         } else if view.mixed_picker {
             vec![("ui.agent_chat_add_any", "agent_chat:add_any", Some("ui.agent_chat_add_folder_tip"), PanelAction::ChooseAny)]
@@ -3182,7 +3182,11 @@ fn add_menu(chat: &mut AgentChat, view: &PanelView, ui: &mut egui::Ui) {
             ]
         };
         #[cfg(not(target_os = "android"))]
-        items.push(("ui.agent_chat_paste_picture", "agent_chat:paste_picture", None, PanelAction::PastePicture));
+        let items = {
+            let mut items = items;
+            items.push(("ui.agent_chat_paste_picture", "agent_chat:paste_picture", None, PanelAction::PastePicture));
+            items
+        };
         for (label, handle, tip, action) in items {
             let mut b = ui_kit::button(ui, tr(label), ui_kit::Button::Normal);
             solidcraft_ui_registry::publish_handle(handle, b.rect.center());
