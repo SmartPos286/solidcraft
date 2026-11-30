@@ -15,7 +15,7 @@ use std::task::{Context, Poll, Waker};
 
 use jni::objects::{Global, JObject, JString};
 use jni::refs::Reference;
-use jni::sys::{JNI_TRUE, jint, jobject};
+use jni::sys::{JNI_FALSE, JNI_TRUE, jint, jobject};
 use jni::{EnvUnowned, JValue, JavaVM, jni_sig, jni_str};
 use winit::platform::android::activity::AndroidApp;
 
